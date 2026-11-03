@@ -182,14 +182,14 @@ async def test_setup_entry_creates_entities_without_extra_refresh(agreements):
 
 def test_last_payment_sensor():
     coordinator = make_coordinator(payments=[
-        {"DocumentDate": "2026-02-05T00:00:00Z", "Value": 120.5, "Transfer": True},
-        {"DocumentDate": "2026-03-01T00:00:00Z", "Value": -80.0, "Transfer": False},
+        {"DocumentDate": "2026-02-05T00:00:00Z", "Value": 120.5, "PaymentType": "P", "Transfer": False},
+        {"DocumentDate": "2026-03-01T00:00:00Z", "Value": 80.0, "PaymentType": "NP", "Transfer": True},
     ])
     s = sensor.PGNiGLastPaymentSensor(coordinator, ENTRY_ID)
     assert s.available
     assert s.native_value == 120.5
     assert s.native_unit_of_measurement == "PLN"
-    assert s.extra_state_attributes == {"Data wpłaty": "2026-02-05T00:00:00Z"}
+    assert s.extra_state_attributes == {"Data wpłaty": "2026-02-05T00:00:00Z", "Typ": "Wpłata własna"}
 
 
 def test_last_payment_sensor_without_payments():

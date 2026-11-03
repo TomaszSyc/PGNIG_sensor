@@ -161,15 +161,35 @@ def latest_reading(readings):
     return max(readings, key=lambda r: r.get("ReadingDateUtc") or r.get("ReadingDateLocal") or "")
 
 
+# Typy z zakładki „Pokaż wpłaty” w eBOK
+PAYMENT_TYPES = {
+    "P": "Wpłata własna",
+    "NP": "Wpłata",
+    "ONLINE": "Wpłata online - w trakcie przetwarzania",
+}
+OVERPAYMENT_REFUND_OPERATION = "44"
+
+
+def is_payment(payment):
+    """Wpłata klienta - bez przeksięgowań (Transfer) i zwrotów nadpłaty."""
+    return (
+        not payment.get("Transfer")
+        and str(payment.get("OperationType")) != OVERPAYMENT_REFUND_OPERATION
+        and (_to_float(payment.get("Value")) or 0) > 0
+    )
+
+
 def latest_payment(payments):
-    """Najnowsza wpłata klienta (przelew o dodatniej kwocie), jak w zakładce Płatności eBOK."""
-    transfers = [
-        p for p in payments or []
-        if p.get("Transfer") and (_to_float(p.get("Value")) or 0) > 0
-    ]
-    if not transfers:
+    """Najnowsza wpłata klienta wg daty dokumentu."""
+    client_payments = [p for p in payments or [] if is_payment(p)]
+    if not client_payments:
         return None
-    return max(transfers, key=lambda p: p.get("DocumentDate") or "")
+    return max(client_payments, key=lambda p: p.get("DocumentDate") or "")
+
+
+def payment_type(payment):
+    """Opis typu wpłaty jak w eBOK (np. 'Wpłata własna')."""
+    return PAYMENT_TYPES.get(payment.get("PaymentType"), payment.get("PaymentType"))
 
 
 def agreements_without_eco(agreements):

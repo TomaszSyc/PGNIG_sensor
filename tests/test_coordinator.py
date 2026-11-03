@@ -64,7 +64,7 @@ async def test_fetch_merges_and_sorts_invoices(coordinator):
 
 
 async def test_payments_are_fetched(coordinator):
-    payment = {"DocumentDate": "2026-02-05T00:00:00Z", "Value": 120.5, "Transfer": True}
+    payment = {"DocumentDate": "2026-02-05T00:00:00Z", "Value": 120.5, "PaymentType": "NP", "Transfer": False}
     coordinator.api.get_client_payments.return_value = {"Payments": [payment]}
     data = await coordinator._async_update_data()
     assert data["payments"] == [payment]

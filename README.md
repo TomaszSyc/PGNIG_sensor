@@ -23,7 +23,7 @@ Integracja tworzy jedno urządzenie **PGNiG eBOK** dla konta, z następującymi 
 |--------|------|---------|
 | `sensor.pgnig_ebok_saldo` | **Saldo** - bieżące saldo konta. | PLN |
 | `sensor.pgnig_ebok_do_zaplaty` | **Do zapłaty** - suma wszystkich nieopłaconych faktur za gaz. W atrybutach liczba nieopłaconych faktur, najbliższy termin i kwota płatności, liczba faktur po terminie. | PLN |
-| `sensor.pgnig_ebok_ostatnia_wplata` | **Ostatnia wpłata** - kwota ostatniego przelewu zaksięgowanego na koncie (jak w zakładce Płatności eBOK). W atrybutach data wpłaty. | PLN |
+| `sensor.pgnig_ebok_ostatnia_wplata` | **Ostatnia wpłata** - kwota ostatniej wpłaty na konto (jak w zakładce Płatności > Pokaż wpłaty w eBOK, bez przeksięgowań i zwrotów nadpłaty). W atrybutach data i typ wpłaty. | PLN |
 | `sensor.pgnig_ebok_aktualna_faktura` | **Aktualna faktura** - kwota najnowszej faktury za gaz. W atrybutach numer, daty wystawienia i płatności, status, rodzaj. | PLN |
 | `sensor.pgnig_ebok_najblizsza_prognozowana_faktura` | **Najbliższa Prognozowana Faktura** - kwota pozostała do zapłaty dla najbliższej nieopłaconej faktury (prognozy). W atrybutach numer i termin płatności. | PLN |
 | `sensor.pgnig_ebok_aktywne_umowy` | **Aktywne Umowy** - liczba umów. W atrybutach lista punktów poboru gazu i umowy bez e-faktury. | liczba |

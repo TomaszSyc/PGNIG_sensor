@@ -402,4 +402,7 @@ class PGNiGLastPaymentSensor(PGNiGSensorBase):
         payment = self._latest()
         if not payment:
             return {}
-        return {"Data wpłaty": payment.get("DocumentDate")}
+        return {
+            "Data wpłaty": payment.get("DocumentDate"),
+            "Typ": parsers.payment_type(payment),
+        }
