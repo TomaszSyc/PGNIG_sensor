@@ -34,5 +34,18 @@
       "already_configured": "Konto jest już skonfigurowane.",
       "reauth_successful": "Integracja została pomyślnie uwierzytelniona ponownie!"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje",
+        "data": {
+          "invoice_statistics": "Historia faktur w statystykach"
+        },
+        "data_description": {
+          "invoice_statistics": "Dopisuje kwotę i m³ gazu z każdej faktury do statystyk długoterminowych, miesiąc po miesiącu. Wyłączenie nie kasuje zapisanej już historii."
+        }
+      }
+    }
   }
 }

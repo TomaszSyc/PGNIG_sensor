@@ -2,13 +2,31 @@ import logging
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 
-from .const import DOMAIN, CONF_USERNAME, CONF_PASSWORD, CONF_AUTHTOKEN, CONF_DEVICE_ID, CONF_AUTOMATIC_TOKEN
+from .const import DOMAIN, CONF_USERNAME, CONF_PASSWORD, CONF_AUTHTOKEN, CONF_DEVICE_ID, CONF_AUTOMATIC_TOKEN, CONF_INVOICE_STATISTICS
 from .api import PGNiGApi, AuthFailed, CannotConnect
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class PGNiGOptionsFlow(config_entries.OptionsFlowWithReload):
+    """Opcje integracji; zmiana przeładowuje wpis, bo statystyki liczą się przy starcie."""
+
+    async def async_step_init(self, user_input=None) -> FlowResult:
+        """Jedyny krok: przełącznik historii faktur w statystykach."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+
+        default = self.config_entry.options.get(CONF_INVOICE_STATISTICS, False)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Optional(CONF_INVOICE_STATISTICS, default=default): bool,
+            }),
+        )
+
 
 class PGNiGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Obsługa logowania (Config Flow) dla PGNIG."""
@@ -20,6 +38,12 @@ class PGNiGConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._username = None
         self._password = None
         self._api = None
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry) -> PGNiGOptionsFlow:
+        """Zwraca przepływ opcji dla wpisu."""
+        return PGNiGOptionsFlow()
 
     async def async_step_user(self, user_input=None) -> FlowResult:
         """Krok 1: Wprowadzenie loginu i hasła."""

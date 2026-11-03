@@ -1,5 +1,7 @@
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
@@ -24,7 +26,9 @@ class PGNiGDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=timedelta(seconds=UPDATE_INTERVAL),
         )
         self.entry = entry
-        
+        # Ustawiane przed pierwszym odświeżeniem przez tego, kto chce dane, np. statystyki
+        self.post_refresh: Callable[[dict[str, Any]], Awaitable[None]] | None = None
+
         # Odtworzenie obiektu API używając zapisanego w ConfigFlow tokenu
         self.api = PGNiGApi(
             hass, 
@@ -104,7 +108,7 @@ class PGNiGDataUpdateCoordinator(DataUpdateCoordinator):
         """Pobierz zaktualizowane dane z serwerów PGNiG."""
         try:
             _LOGGER.debug("Pobieranie danych z PGNiG API...")
-            return await self._fetch_all_data()
+            data = await self._fetch_all_data()
 
         except AuthFailed as err:
             # AutomaticToken (odnawiany w api._request) przestał działać. Logowanie hasłem
@@ -116,6 +120,14 @@ class PGNiGDataUpdateCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"Błąd API: {err}")
         finally:
             self._persist_tokens()
+
+        if self.post_refresh is not None:
+            # Błąd statystyk nie może zamienić udanego odświeżenia w UpdateFailed
+            try:
+                await self.post_refresh(data)
+            except Exception:
+                _LOGGER.warning("Nie udało się wykonać kroku po odświeżeniu danych", exc_info=True)
+        return data
 
     def _persist_tokens(self):
         """Zapisuje odnowione tokeny, żeby po restarcie HA nie wracać do unieważnionych."""

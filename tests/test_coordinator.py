@@ -112,3 +112,38 @@ async def test_unchanged_tokens_do_not_update_entry(coordinator, hass):
     with patch.object(hass.config_entries, "async_update_entry") as update:
         await coordinator._async_update_data()
     update.assert_not_called()
+
+
+async def test_post_refresh_gets_each_successful_refresh(coordinator):
+    seen = []
+
+    async def spy(data):
+        seen.append(data)
+
+    coordinator.post_refresh = spy
+    data = await coordinator._async_update_data()
+    assert seen == [data]
+
+
+async def test_post_refresh_skipped_when_refresh_fails(coordinator):
+    seen = []
+
+    async def spy(data):
+        seen.append(data)
+
+    coordinator.post_refresh = spy
+    coordinator.api.get_balance.side_effect = APIError("boom")
+    with pytest.raises(UpdateFailed):
+        await coordinator._async_update_data()
+    assert seen == []
+
+
+async def test_post_refresh_error_does_not_fail_refresh(coordinator, caplog):
+    async def boom(data):
+        raise RuntimeError("recorder padł")
+
+    coordinator.post_refresh = boom
+    data = await coordinator._async_update_data()
+    assert data["balance"] == 12.5
+    assert any(r.levelname == "WARNING" for r in caplog.records)
+    assert "recorder padł" in caplog.text

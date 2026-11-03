@@ -2,6 +2,7 @@
 Analiza/
 *.har
 AGENTS.md
+docs/superpowers/
 
 # Pliki cookies sesji (starsze wersje integracji)
 pgnig_cookies_*.dat

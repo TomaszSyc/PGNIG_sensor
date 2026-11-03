@@ -13,7 +13,7 @@ Integracja Home Assistant do pobierania informacji o saldzie, fakturach, odczyta
 ## Wymagania
 
 - Aktywne konto w serwisie https://ebok.myorlen.pl (dawniej eBOK PGNiG) z numerem telefonu do kodów SMS.
-- Instancja Home Assistant.
+- Home Assistant 2025.11 lub nowszy.
 
 ## Sensory
 
@@ -77,6 +77,41 @@ Lub ręcznie:
 4. Na telefon powiązany z kontem zostanie wysłany kod SMS - wpisz go w kolejnym kroku.
 
 Po pierwszym logowaniu integracja odnawia sesję samodzielnie. Jeśli sesja wygaśnie całkowicie, Home Assistant wyświetli powiadomienie o konieczności ponownego uwierzytelnienia - wystarczy podać hasło i nowy kod SMS. Dane logowania można też zmienić w dowolnym momencie opcją **Skonfiguruj ponownie**.
+
+## Historia faktur w statystykach
+
+Integracja może zapisywać faktury za gaz w długoterminowych statystykach Home Assistanta, dzięki czemu kwoty i zużycie z faktur widać w miesiącach wstecz, także na kartach `statistics-graph`.
+
+Włączenie: **Ustawienia** > **Urządzenia i usługi** > **PGNiG eBOK** > **Konfiguruj** i przełącznik **Historia faktur w statystykach**. Wyłączenie przełącznika zatrzymuje dalsze zapisy, ale nie kasuje historii, która już powstała.
+
+Powstają dwie statystyki (`<skrót>` to krótki, stały identyfikator Twojego konta):
+
+- `pgnig_sensor:ebok_<skrót>_invoiced_amount` - kwota brutto faktur w miesiącu,
+- `pgnig_sensor:ebok_<skrót>_invoiced_gas` - zużycie gazu z faktur w m³.
+
+Swój skrót znajdziesz w **Narzędzia deweloperskie** > **Statystyki**, szukając „PGNiG eBOK invoiced”.
+
+Do którego miesiąca trafia faktura:
+
+- faktura liczy się w całości w tym miesiącu, w którym wypada najwięcej dni jej okresu rozliczeniowego; przy remisie wygrywa miesiąc późniejszy,
+- korekty, noty uznaniowe i odsetkowe oraz faktury bez okresu liczą się w miesiącu przed wystawieniem,
+- produkty dodatkowe są pomijane.
+
+Uwaga o prognozach: każda faktura liczy się tak, jak ją wystawiono. Na koncie z prognozami miesiące pokażą prognozy i rozliczenie osobno. Suma za rok jest poprawna, ale pojedynczy miesiąc może odbiegać od faktycznego zużycia.
+
+eBOK zwraca 50 najnowszych faktur. Starsze, które wypadły z tej listy, zostają w historii.
+
+Przykład karty (skrót `0a1b2c3d` jest wymyślony, wstaw własny):
+
+```yaml
+type: statistics-graph
+title: Koszt gazu z faktur
+period: month
+chart_type: bar
+stat_types: [change]
+entities:
+  - pgnig_sensor:ebok_0a1b2c3d_invoiced_amount
+```
 
 ## Rozwiązywanie problemów
 

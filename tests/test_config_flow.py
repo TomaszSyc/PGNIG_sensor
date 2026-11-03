@@ -1,4 +1,6 @@
 """Testy kreatora konfiguracji (config flow)."""
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -93,3 +95,35 @@ async def test_reauth_and_reconfigure_with_sms_update_existing_entry(hass, entry
     assert entries[0].data["authtoken"] == "NEW_TOKEN"
     assert entries[0].data["automatic_token"] == "NEW_AUTO"
     assert entries[0].data["password"] == "new"
+
+
+def _default(result, key):
+    marker = next(k for k in result["data_schema"].schema if k == key)
+    return marker.default()
+
+
+async def test_options_form_starts_off_for_an_entry_without_options(hass, entry):
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert _default(result, "invoice_statistics") is False
+
+
+async def test_options_flow_saves_the_switch_and_reloads(hass, entry):
+    with patch("custom_components.pgnig_sensor.async_setup_entry", return_value=True) as setup, \
+         patch("custom_components.pgnig_sensor.async_unload_entry", return_value=True):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"invoice_statistics": True})
+        await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {"invoice_statistics": True}
+    assert setup.call_count == 2
+
+
+def test_translations_describe_the_option():
+    base = Path(__file__).parents[1] / "custom_components/pgnig_sensor"
+    for name in ("strings.json", "translations/pl.json", "translations/en.json"):
+        init = json.loads((base / name).read_text())["options"]["step"]["init"]
+        assert init["data"]["invoice_statistics"]
+        assert init["data_description"]["invoice_statistics"]
