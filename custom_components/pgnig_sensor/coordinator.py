@@ -81,8 +81,19 @@ class PGNiGDataUpdateCoordinator(DataUpdateCoordinator):
                 except Exception as e:
                     _LOGGER.error("Błąd podczas pobierania danych licznika %s: %s", ppg_id, e)
         
+        # Historia wpłat jest dodatkiem - jej brak nie może blokować pozostałych sensorów
+        try:
+            payments_response = await self.api.get_client_payments()
+            payments = payments_response.get("Payments", []) if isinstance(payments_response, dict) else []
+        except AuthFailed:
+            raise
+        except Exception as e:
+            _LOGGER.warning("Nie udało się pobrać historii wpłat: %s", e)
+            payments = None
+
         return {
             "balance": balance,
+            "payments": payments,
             "agreements": agreements,
             "invoices": invoices,
             "readings": readings,
@@ -103,3 +114,22 @@ class PGNiGDataUpdateCoordinator(DataUpdateCoordinator):
         except Exception as err:
             _LOGGER.error("Błąd podczas pobierania danych z PGNiG: %s", err)
             raise UpdateFailed(f"Błąd API: {err}")
+        finally:
+            self._persist_tokens()
+
+    def _persist_tokens(self):
+        """Zapisuje odnowione tokeny, żeby po restarcie HA nie wracać do unieważnionych."""
+        data = self.entry.data
+        if (
+            self.api.authtoken == data.get(CONF_AUTHTOKEN)
+            and self.api.automatic_token == data.get(CONF_AUTOMATIC_TOKEN)
+        ):
+            return
+        self.hass.config_entries.async_update_entry(
+            self.entry,
+            data={
+                **data,
+                CONF_AUTHTOKEN: self.api.authtoken,
+                CONF_AUTOMATIC_TOKEN: self.api.automatic_token,
+            },
+        )

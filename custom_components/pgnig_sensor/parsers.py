@@ -161,6 +161,17 @@ def latest_reading(readings):
     return max(readings, key=lambda r: r.get("ReadingDateUtc") or r.get("ReadingDateLocal") or "")
 
 
+def latest_payment(payments):
+    """Najnowsza wpłata klienta (przelew o dodatniej kwocie), jak w zakładce Płatności eBOK."""
+    transfers = [
+        p for p in payments or []
+        if p.get("Transfer") and (_to_float(p.get("Value")) or 0) > 0
+    ]
+    if not transfers:
+        return None
+    return max(transfers, key=lambda p: p.get("DocumentDate") or "")
+
+
 def agreements_without_eco(agreements):
     """Numery PPG umów, dla których nie włączono e-faktury."""
     return [

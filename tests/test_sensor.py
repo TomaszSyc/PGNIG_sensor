@@ -169,6 +169,7 @@ async def test_setup_entry_creates_entities_without_extra_refresh(agreements):
         prefix + "aktualna_faktura",
         prefix + "najblizsza_prognozowana_faktura",
         prefix + "do_zaplaty",
+        prefix + "ostatnia_wplata",
         prefix + "agreements_count",
         prefix + f"meter_reading_{PPG_1}",
         prefix + f"meter_reading_{PPG_2}",
@@ -177,3 +178,27 @@ async def test_setup_entry_creates_entities_without_extra_refresh(agreements):
         prefix + f"cena_gazu_{PPG_1}",
         prefix + f"cena_gazu_{PPG_2}",
     }
+
+
+def test_last_payment_sensor():
+    coordinator = make_coordinator(payments=[
+        {"DocumentDate": "2026-02-05T00:00:00Z", "Value": 120.5, "Transfer": True},
+        {"DocumentDate": "2026-03-01T00:00:00Z", "Value": -80.0, "Transfer": False},
+    ])
+    s = sensor.PGNiGLastPaymentSensor(coordinator, ENTRY_ID)
+    assert s.available
+    assert s.native_value == 120.5
+    assert s.native_unit_of_measurement == "PLN"
+    assert s.extra_state_attributes == {"Data wpłaty": "2026-02-05T00:00:00Z"}
+
+
+def test_last_payment_sensor_without_payments():
+    s = sensor.PGNiGLastPaymentSensor(make_coordinator(payments=[]), ENTRY_ID)
+    assert s.available
+    assert s.native_value is None
+    assert s.extra_state_attributes == {}
+
+
+def test_last_payment_sensor_unavailable_when_not_fetched():
+    s = sensor.PGNiGLastPaymentSensor(make_coordinator(payments=None), ENTRY_ID)
+    assert not s.available

@@ -169,3 +169,28 @@ def test_parse_datetime():
     assert parsers.parse_datetime("2025-11-01T00:00:00") == datetime(2025, 11, 1, tzinfo=timezone.utc)
     assert parsers.parse_datetime("nie-data") is None
     assert parsers.parse_datetime(None) is None
+
+
+def test_latest_payment_picks_newest_transfer():
+    payments = [
+        {"DocumentDate": "2026-01-15T00:00:00Z", "Value": 100.0, "Transfer": True},
+        {"DocumentDate": "2026-03-10T00:00:00Z", "Value": 75.0, "Transfer": True},
+        {"DocumentDate": "2026-02-20T00:00:00Z", "Value": 50.0, "Transfer": True},
+    ]
+    assert parsers.latest_payment(payments)["Value"] == 75.0
+
+
+def test_latest_payment_skips_non_transfers_and_non_positive_values():
+    payments = [
+        {"DocumentDate": "2026-01-15T00:00:00Z", "Value": 100.0, "Transfer": True},
+        {"DocumentDate": "2026-04-01T00:00:00Z", "Value": 200.0, "Transfer": False},
+        {"DocumentDate": "2026-04-02T00:00:00Z", "Value": -30.0, "Transfer": True},
+        {"DocumentDate": "2026-04-03T00:00:00Z", "Value": None, "Transfer": True},
+    ]
+    assert parsers.latest_payment(payments)["DocumentDate"] == "2026-01-15T00:00:00Z"
+
+
+def test_latest_payment_empty():
+    assert parsers.latest_payment(None) is None
+    assert parsers.latest_payment([]) is None
+    assert parsers.latest_payment([{"Value": 10.0, "Transfer": False}]) is None

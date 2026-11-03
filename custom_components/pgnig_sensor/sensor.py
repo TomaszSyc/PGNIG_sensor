@@ -19,6 +19,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     # Podstawowe sensory: Saldo, Najnowsza Faktura, Do Zapłaty, Liczba Umów
     entities.append(PGNiGAccountBalanceSensor(coordinator, entry.entry_id))
     entities.append(PGNiGAmountDueSensor(coordinator, entry.entry_id))
+    entities.append(PGNiGLastPaymentSensor(coordinator, entry.entry_id))
 
     invoices = coordinator.data.get("invoices", [])
     if invoices:
@@ -366,3 +367,39 @@ class PGNiGGasPriceSensor(PGNiGSensorBase):
             attrs["Zużycie w kWh"] = inv.get("WearKWH")
             attrs["Cena za kWh"] = parsers.gas_price_per_kwh(inv)
         return attrs
+
+
+class PGNiGLastPaymentSensor(PGNiGSensorBase):
+    """Sensor ostatniej wpłaty zaksięgowanej na koncie."""
+
+    def __init__(self, coordinator, entry_id):
+        super().__init__(coordinator, entry_id, "ostatnia_wplata")
+        self._attr_name = "Ostatnia wpłata"
+        self._attr_icon = "mdi:cash-check"
+        self._attr_device_class = SensorDeviceClass.MONETARY
+        self._attr_native_unit_of_measurement = "PLN"
+
+    def _latest(self):
+        return parsers.latest_payment(self.coordinator.data.get("payments"))
+
+    @property
+    def available(self):
+        # None = historia wpłat nie została pobrana (błąd API), [] = brak wpłat
+        return super().available and self.coordinator.data.get("payments") is not None
+
+    @property
+    def native_value(self):
+        payment = self._latest()
+        if payment:
+            try:
+                return float(payment.get("Value"))
+            except (ValueError, TypeError):
+                pass
+        return None
+
+    @property
+    def extra_state_attributes(self):
+        payment = self._latest()
+        if not payment:
+            return {}
+        return {"Data wpłaty": payment.get("DocumentDate")}

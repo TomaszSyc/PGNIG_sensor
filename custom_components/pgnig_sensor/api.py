@@ -299,6 +299,10 @@ class PGNiGApi:
         """Pobiera informacje o saldzie."""
         return await self._request("/crm/get-balance")
 
+    async def get_client_payments(self):
+        """Pobiera historię wpłat i rozliczeń konta."""
+        return await self._request("/crm/get-client-payments")
+
     async def get_wear_chart(self, ppg_id):
         """Pobiera statystyki zużycia gazu dla danego licznika (PPG)."""
         return await self._request(f"/crm/get-monthly-wear-chart-data?ppgIds={ppg_id}&hasReachedEnd=false&pageNumber=1&pageSize=14&totalEntries=0")
