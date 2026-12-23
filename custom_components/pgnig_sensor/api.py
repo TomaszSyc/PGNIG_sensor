@@ -45,7 +45,7 @@ class PGNiGApi:
             
         _LOGGER.debug("Attempting to refresh session using AutomaticToken")
         session = async_get_clientsession(self.hass)
-        url = "https://mbok.myorlen.pl/auth/login-automatic-token?api-version=3.0"
+        url = "https://mbok.myorlen.pl/auth/login-automatic-token-v2?api-version=3.0"
         payload = {
             "AutomaticToken": self.automatic_token,
             "DeviceId": self.device_id

@@ -109,3 +109,26 @@ async def test_process_redirect_does_not_log_tokens(api, caplog):
 
     assert result == {"status": "success", "authtoken": "SECRET_TOKEN", "automatic_token": "SECRET_AUTO"}
     assert "SECRET" not in caplog.text
+
+
+async def test_refresh_automatic_token_uses_v2_endpoint():
+    # Stary /auth/login-automatic-token od 12.2026 przekierowuje (302) na stronę eBOK
+    api = PGNiGApi(MagicMock(), "u", "p", device_id="dev1", automatic_token="OLD_AUTO")
+    calls = []
+
+    class RecordingSession(FakeSession):
+        def post(self, url, **kwargs):
+            calls.append((url, kwargs.get("json")))
+            return self._next()
+
+    session = RecordingSession(responses=[
+        FakeResponse(json_data={"Token": "NEW_TOKEN", "AutomaticLoginToken": "NEW_AUTO"}),
+    ])
+    with patch("custom_components.pgnig_sensor.api.async_get_clientsession", return_value=session):
+        assert await api.refresh_automatic_token() is True
+
+    url, payload = calls[0]
+    assert url.split("?")[0].endswith("/auth/login-automatic-token-v2")
+    assert payload == {"AutomaticToken": "OLD_AUTO", "DeviceId": "dev1"}
+    assert api.authtoken == "NEW_TOKEN"
+    assert api.automatic_token == "NEW_AUTO"
